@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FMD Control Room — Accesso Applicativi Cloud</title>
+
+  <!-- 100% OFFLINE: nessun CDN. Font Sora locale + utility CSS inline (sotto). -->
+
+  <style>
+    /* ===== Font Sora LOCALE (offline, variabile: tutti i pesi in un file) ===== */
+    @font-face {
+      font-family: "Sora";
+      src: url("assets/fonts/latin-wght-normal.woff2") format("woff2");
+      font-weight: 100 800; font-style: normal; font-display: swap;
+    }
+
+    /* ===== Reset minimo (sostituisce il preflight di Tailwind) ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+    h1, h2, h3, h4, h5, h6, p { margin: 0; }
+    img, svg { display: block; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+
+    /* ===== Utility (sostituiscono le classi Tailwind usate nell'HTML) ===== */
+    .min-h-screen { min-height: 100vh; }
+    .relative { position: relative; }
+    .z-10 { z-index: 10; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .max-w-7xl { max-width: 80rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pt-6 { padding-top: 1.5rem; }
+    .pb-16 { padding-bottom: 4rem; }
+    .mt-2 { margin-top: .5rem; }
+    .mt-3 { margin-top: .75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mt-6 { margin-top: 1.5rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-5 { margin-bottom: 1.25rem; }
+    .inline-flex { display: inline-flex; }
+    .items-center { align-items: center; }
+    .gap-1\.5 { gap: .375rem; }
+    .flex-1 { flex: 1 1 0%; }
+    .text-sm { font-size: .875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .leading-tight { line-height: 1.25; }
+    .leading-snug { line-height: 1.375; }
+    .leading-relaxed { line-height: 1.625; }
+    .muted { color: var(--muted); }
+
+    /* ======================================================================
+       STILE: dark/blue "soft-futuristic" 2026 — vetro + spotlight cursore.
+       Tema chiaro/scuro via [data-theme]. Font unico: Sora.
+       I COLORI/TESTI delle card si cambiano SOLO nel CONFIG in fondo.
+       ====================================================================== */
+
+    /* ---- TEMA SCURO (default) ---- */
+    :root, [data-theme="dark"] {
+      --bg:     #0a0b10;
+      --bg2:    #0e1830;
+      --ink:    #eef0f6;
+      --muted:  #9aa0b4;
+      --line:   rgba(255,255,255,.08);
+      --glass:  rgba(255,255,255,.04);
+      --card-bg:       rgba(42,46,56,.94);   /* vetro card a riposo */
+      --card-bg-hover: rgba(44,48,60,1);   /* card all'hover: sfondo più opaco */
+      --go-bg-hover:   rgba(54,59,73,.92);   /* pill Accedi all'hover: più opaca della card */
+      --scrim:  10,11,16;     /* = --bg in rgb, per i gradienti */
+    }
+    /* ---- TEMA CHIARO ---- */
+    [data-theme="light"] {
+      --bg:     #eef2f9;
+      --bg2:    #d7e2f5;
+      --ink:    #0f1729;
+      --muted:  #51607a;
+      --line:   rgba(15,23,41,.12);
+      --glass:  rgba(255,255,255,.6);
+      --card-bg:       rgba(251,243,231,.92);   /* crema/vaniglia con pizzico d'arancio, a riposo */
+      --card-bg-hover: rgba(252,233,213,1);     /* hover: più opaco e un filo più arancione */
+      --go-bg-hover:   rgba(236,240,248,.96);   /* pill Accedi all'hover: più opaca della card */
+      --scrim:  238,242,249;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Sora", system-ui, sans-serif;
+      transition: background-color .35s ease, color .35s ease;
+    }
+
+    /* ============ SFONDO MACCHINARIO (attaccato all'header) ============ */
+    .stage {
+      position: fixed; inset: 0; height: 100vh; z-index: 0;
+      overflow: hidden;
+    }
+    .stage .machine-img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center top;
+    }
+    /* Fallback industriale se la foto manca */
+    .stage.no-img {
+      background:
+        radial-gradient(60% 80% at 75% 0%, rgba(59,130,246,.28), transparent 60%),
+        linear-gradient(180deg, var(--bg2), var(--bg)),
+        repeating-linear-gradient(115deg, rgba(96,165,250,.06) 0 2px, transparent 2px 24px);
+    }
+
+    /* Grana sottile su tutta la pagina */
+    .grain {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ===================== HEADER GLASS + LOGHI ===================== */
+    .glass-bar {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+      padding: .8rem 1.25rem; border-radius: 16px;
+      border: 1px solid var(--line); background: var(--glass);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 34px -20px rgba(0,0,0,.65);
+    }
+    .bar-logo { justify-self: start; height: 34px; width: auto; object-fit: contain; }
+    .bar-title {
+      justify-self: center; text-align: center; color: var(--ink);
+      font-weight: 700; letter-spacing: .01em;
+      font-size: clamp(1.05rem, 2.2vw, 1.5rem);
+    }
+    .imm-badge {
+      justify-self: end; background: #fff; border-radius: 10px;
+      padding: 6px 10px; display: inline-flex; align-items: center;
+      box-shadow: 0 2px 10px -4px rgba(0,0,0,.45);
+    }
+    .imm-badge img { height: 30px; width: auto; object-fit: contain; display: block; }
+    @media (max-width: 640px) {
+      .glass-bar { grid-template-columns: auto 1fr auto; gap: .6rem; padding: .6rem .8rem; }
+      .bar-logo { height: 24px; }
+      .imm-badge img { height: 22px; }
+    }
+
+    /* Toggle tema (flottante, icona) */
+    .theme-btn {
+      position: fixed; top: 1rem; right: 1rem; z-index: 30;
+      width: 40px; height: 40px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line); background: var(--glass);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      color: var(--ink); font-size: 1rem; cursor: pointer;
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    .theme-btn:hover { transform: translateY(-1px); border-color: rgba(96,165,250,.6); }
+    .theme-btn .moon { display: none; }
+    [data-theme="light"] .theme-btn .sun  { display: none; }
+    [data-theme="light"] .theme-btn .moon { display: inline; }
+
+    /* ===================== GRIGLIA 3×2 ===================== */
+    .deck {
+      display: grid; gap: 22px;
+      grid-template-columns: 1.15fr 1fr 1fr;
+      grid-template-rows: repeat(2, minmax(200px, 1fr));
+    }
+    .feature { grid-column: 1; grid-row: 1 / span 2; }
+    @media (max-width: 900px) {
+      .deck { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .feature { grid-column: 1 / -1; grid-row: auto; }
+    }
+    @media (max-width: 560px) { .deck { grid-template-columns: 1fr; } }
+
+    /* ===================== CARD ===================== */
+    .card-wrap { opacity: 0; animation: cardIn .6s cubic-bezier(.2,.7,.2,1) forwards;
+                 animation-delay: calc(var(--i,0) * 70ms); height: 100%; }
+    @keyframes cardIn { from { opacity:0; transform: translateY(18px);} to { opacity:1; transform: translateY(0);} }
+
+    .card {
+      position: relative; display: flex; flex-direction: column; height: 100%;
+      padding: 1.4rem; border-radius: 18px;
+      border: 1px solid var(--line); background: var(--card-bg);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      overflow: hidden; text-decoration: none; color: inherit;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .card::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(240px circle at var(--mx,50%) var(--my,50%),
+                  color-mix(in srgb, var(--accent) 30%, transparent), transparent 60%);
+      opacity: 0; transition: opacity .3s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      background: var(--card-bg-hover);   /* poco più opaca: l'aura risalta meglio */
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      /* glow INTERNO (inset): l'effetto resta contenuto dentro la card */
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+                  inset 0 0 32px -6px color-mix(in srgb, var(--accent) 26%, transparent);
+    }
+    .card:hover::before { opacity: 1; }
+    .card:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 3px; }
+
+    /* Card principale (Device Manager) più grande */
+    .feature .card { padding: 1.8rem; justify-content: space-between; }
+    .feature h3 { font-size: 1.6rem; }
+    .feature .chip { width: 56px; height: 56px; border-radius: 16px; }
+    .feature .chip svg { width: 26px; height: 26px; }
+
+    .chip {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+    .chip svg { width: 22px; height: 22px; }
+    .tag {
+      align-self: flex-start; font-size: .68rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; padding: .25rem .6rem; border-radius: 999px;
+      color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+    /* "Accedi" come mini-card: a riposo = vetro della card, all'hover più opaca */
+    .go {
+      align-self: flex-start;
+      color: color-mix(in srgb, var(--accent) 90%, var(--ink) 10%);
+      padding: .5rem .85rem; border-radius: 11px;
+      border: 1px solid var(--line); background: var(--card-bg);
+      transition: background-color .25s ease, border-color .25s ease, transform .25s ease;
+    }
+    .card:hover .go {
+      background: var(--go-bg-hover);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .go .arrow { transition: transform .25s ease; }
+    .card:hover .go .arrow { transform: translateX(4px); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-wrap { opacity: 1; animation: none; }
+      .card, .go .arrow, body { transition: none; }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+  <div class="stage" id="stage">
+    <img class="machine-img" id="machineImg" alt="" />
+  </div>
+  <div class="grain"></div>
+
+  <!-- Toggle tema (flottante) -->
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Cambia tema">
+    <span class="sun">☀</span><span class="moon">☾</span>
+  </button>
+
+  <!-- ===================== HEADER (barra glass) ===================== -->
+  <header class="relative z-10 mx-auto max-w-7xl px-6 pt-4">
+    <div class="glass-bar">
+      <img id="logoLeft" class="bar-logo" alt="Diskover" />
+      <span id="barTitle" class="bar-title"></span>
+      <span class="imm-badge"><img id="logoRight" alt="Interpump Fluid Solutions" /></span>
+    </div>
+  </header>
+
+  <!-- ===================== GRIGLIA CARD ===================== -->
+  <main class="relative z-10 mx-auto max-w-7xl px-6 pt-6 pb-16">
+    <div id="deck" class="deck"></div>
+  </main>
+
+  <!-- ======================================================================
+       ====================  CONFIG: MODIFICA SOLO QUI  =====================
+       BRAND   -> azienda, titolo, foto di sfondo (macchinario).
+       FEATURE -> card grande a sinistra (occupa le 2 righe).
+       CARDS   -> le 4 card a destra, IN ORDINE.
+         title / desc / href ("#") / accent (colore, tonalità blu).
+       ====================================================================== -->
+  <script>
+    const BRAND = {
+      name:      "FMD Control Room",
+      tagline:   "Accesso agli applicativi cloud",
+      barTitle:  "Rewind - Interpump Fluid Solutions",                 // testo al centro dell'header
+      logoLeft:  "assets/logodiskover/Risorsa 1@2x.png",               // logo a sinistra (diskover, versione chiara)
+      logoRight: "assets/logoimm/IFS_Powered-by-300x104.jpg",          // logo a destra (interpump / imm)
+      bgImage:   "assets/PM-Series-01.webp"   // <-- foto del macchinario
+    };
+
+    // --- Card grande (sinistra) — posizione 1 ---
+    const FEATURE = {
+      title:  "Control Room",
+      desc:   "Pannello di controllo centralizzato per monitorare e gestire le attività di acquisizione dati.",
+      href:   "https://rewind-imm.westeurope.cloudapp.azure.com/controlroom",
+      accent: "#f97316",   // arancione (come il macchinario)
+      icon:   '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'   // dashboard / pannello di controllo
+    };
+
+    // --- 4 card a destra (posizioni 2,3,4,5) ---
+    const CARDS = [
+      {
+        title: "Rewind HMI",
+        desc:  "Interfaccia dedicata per la visualizzazione in tempo reale di anomalie rilevate e notifiche generate dal sistema di anomaly detection.",
+        href:  "https://rewind-imm.westeurope.cloudapp.azure.com/hmi",
+        accent: "#f97316",   // come la principale
+        icon:  '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'   // segnale realtime / anomalie
+      },
+      {
+        title: "S.ME.Co",
+        desc:  "Applicazione di chat che consente di interagire con un agente in grado di consultare lo snapshot del database dei difetti.",
+        href:  "https://rewind-imm.westeurope.cloudapp.azure.com/smeco",
+        accent: "#f97316",   // come la principale
+        icon:  '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'   // chat / agente
+      },
+      {
+        title: "Predictive Quality",
+        desc:  "Sezione dedicata alla presentazione dei risultati di un modello predittivo per l'individuazione anticipata di possibili difetti del cavo.",
+        href:  "https://rewind-imm.westeurope.cloudapp.azure.com/predictivequality",
+        accent: "#f97316",   // come la principale
+        icon:  '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'   // target / previsione difetti
+      },
+      {
+        title: "Tracker",
+        desc:  "Strumento che permette di esplorare i dati acquisiti, estrarre features e visualizzare le serie temporali.",
+        href:  "https://rewind-imm.westeurope.cloudapp.azure.com/tracker",
+        accent: "#f97316",   // come la principale
+        icon:  '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>'   // serie temporali / esplorazione dati
+      }
+    ];
+
+    /* ====================== Rendering (non serve toccare) ================= */
+    const svgIcon = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+    // Brand (header glass + hero)
+    document.getElementById("logoLeft").src             = BRAND.logoLeft;
+    document.getElementById("logoRight").src            = BRAND.logoRight;
+    document.getElementById("barTitle").textContent     = BRAND.barTitle;
+
+    // Sfondo macchinario (con fallback se la foto manca)
+    const stage = document.getElementById("stage");
+    const img = document.getElementById("machineImg");
+    img.onerror = () => { img.remove(); stage.classList.add("no-img"); };
+    img.src = BRAND.bgImage;
+
+    // Card grande
+    const featureHTML = `
+      <div class="feature card-wrap" style="--i:0">
+        <a href="${FEATURE.href}" class="card" style="--accent:${FEATURE.accent}">
+          <div>
+            <span class="tag">Principale</span>
+            <span class="chip mt-4 mb-5">${svgIcon(FEATURE.icon)}</span>
+            <h3 class="font-bold leading-tight">${FEATURE.title}</h3>
+            <p class="mt-3 muted">${FEATURE.desc}</p>
+          </div>
+          <span class="go mt-6 inline-flex items-center gap-1.5 text-sm font-semibold">Accedi <span class="arrow">&rarr;</span></span>
+        </a>
+      </div>`;
+
+    // Card a destra
+    const cardsHTML = CARDS.map((c, i) => `
+      <div class="card-wrap" style="--i:${i + 1}">
+        <a href="${c.href}" class="card" style="--accent:${c.accent}">
+          <span class="chip mb-4">${svgIcon(c.icon)}</span>
+          <h3 class="text-base font-semibold leading-snug">${c.title}</h3>
+          <p class="mt-2 flex-1 text-sm leading-relaxed muted">${c.desc}</p>
+          <span class="go mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">Accedi <span class="arrow">&rarr;</span></span>
+        </a>
+      </div>`).join("");
+
+    document.getElementById("deck").innerHTML = featureHTML + cardsHTML;
+
+    // Spotlight cursore
+    for (const card of document.querySelectorAll(".card")) {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+        card.style.setProperty("--my", (e.clientY - r.top) + "px");
+      });
+    }
+
+    // ---- Toggle tema (con memoria) ----
+    const root = document.documentElement;
+    const saved = localStorage.getItem("fmd-theme");
+    if (saved) root.setAttribute("data-theme", saved);
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("fmd-theme", next);
+    });
+  </script>
+</body>
+</html>

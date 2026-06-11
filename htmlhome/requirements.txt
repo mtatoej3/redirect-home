@@ -1,0 +1,21 @@
+# FMD Control Room — Home di reindirizzamento
+# Tecnologie / librerie usate (tutto frontend, nessun build, nessun server)
+
+Tailwind CSS        v3 (Play CDN)   https://cdn.tailwindcss.com
+Google Fonts        Sora (unico)    https://fonts.googleapis.com
+HTML5               nativo
+CSS3                nativo (glass/backdrop-filter, color-mix, mask, grana SVG, temi via data-theme)
+CSS animations      nativo (transform/opacity + spotlight su hover)
+JavaScript (vanilla) nativo         render card dal CONFIG + spotlight + toggle tema (localStorage)
+
+# Asset
+# - assets/machine.jpg  ->  foto del macchinario industriale (sfondo header).
+#                           Se manca, parte un fallback grafico industriale blu.
+#                           Path modificabile in BRAND.bgImage (CONFIG in index.html).
+
+# Note
+# - Nessuna dipendenza da installare: apri direttamente index.html nel browser.
+# - Serve connessione internet per caricare Tailwind e il font dal CDN.
+# - Stile: dark/blue "soft-futuristic" 2026, tema chiaro/scuro, font unico Sora.
+# - Layout: griglia 3x2, Device Manager grande a sinistra (2 righe) + 4 card a destra = 5 totali.
+# - Per modificare brand/card (testo / link / colore) -> blocco "CONFIG" in fondo a index.html.
