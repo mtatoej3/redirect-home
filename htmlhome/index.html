@@ -77,6 +77,23 @@
       color: var(--ink);
       font-family: "Sora", system-ui, sans-serif;
       transition: background-color .35s ease, color .35s ease;
+      /* colonna verticale: header in alto, main occupa il resto e centra la griglia */
+      display: flex; flex-direction: column;
+      /* pagina fissa: niente scroll, altezza bloccata alla viewport */
+      height: 100vh; overflow: hidden;
+    }
+    html { overflow: hidden; }
+    /* Header e main: stessa larghezza (100% del body, poi limitata da max-w-7xl).
+       Necessario perché da flex item la larghezza va fissata, altrimenti divergono. */
+    header, main { width: 100%; }
+    /* abbassa leggermente l'header dall'alto */
+    header { margin-top: 20px; }
+    /* Il main prende tutto lo spazio sotto l'header e centra verticalmente la griglia
+       -> spazio sopra e sotto la griglia uguale. Padding simmetrico per non toccare i bordi. */
+    main {
+      flex: 1 1 auto;
+      display: flex; flex-direction: column; justify-content: center;
+      padding-top: 1.5rem; padding-bottom: 1.5rem;
     }
 
     /* ============ SFONDO MACCHINARIO (attaccato all'header) ============ */
@@ -87,17 +104,27 @@
     .stage .machine-img {
       position: absolute; inset: 0; width: 100%; height: 100%;
       object-fit: cover; object-position: center top;
+      /* ---- COLORE MACCHINARIO: SCURISCE SOLO IL BLU ----
+         Filtro SVG (#darkenBlue, definito nell'HTML): isola i pixel blu del
+         macchinario e ne abbassa SOLO la luminosità, mantenendo tinta e
+         saturazione (niente effetto sbiadito) e rispettando riflessi e luci.
+         L'intensità dello scurimento si regola nel filtro SVG (vedi commento lì). */
+      filter: url(#darkenBlue);
     }
-    /* Sfumatura: 0-40% scuro pieno, 40-60% transizione morbida (curva a S), 60-100% foto nitida */
+    /* Sfumatura: 0-33% scuro pieno, 33-70% transizione molto morbida (curva a S allargata ~70%), 70-100% foto nitida */
     .stage .machine-scrim {
       position: absolute; inset: 0; pointer-events: none;
       background: linear-gradient(to bottom,
         rgba(var(--scrim),1)   0%,
-        rgba(var(--scrim),1)   40%,
-        rgba(var(--scrim),.93) 45%,
-        rgba(var(--scrim),.5)  50%,
-        rgba(var(--scrim),.07) 55%,
-        rgba(var(--scrim),0)   60%,
+        rgba(var(--scrim),1)   33%,
+        rgba(var(--scrim),.97) 38%,
+        rgba(var(--scrim),.88) 43%,
+        rgba(var(--scrim),.72) 48%,
+        rgba(var(--scrim),.5)  52%,
+        rgba(var(--scrim),.3)  57%,
+        rgba(var(--scrim),.14) 62%,
+        rgba(var(--scrim),.04) 66%,
+        rgba(var(--scrim),0)   70%,
         rgba(var(--scrim),0)   100%);
     }
     /* Fallback industriale se la foto manca */
@@ -117,7 +144,7 @@
     /* ===================== HEADER GLASS + LOGHI ===================== */
     .glass-bar {
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
-      padding: .8rem 1.25rem; border-radius: 16px;
+      padding: .88rem 1.25rem; border-radius: 16px;   /* +10% altezza (verticale .8rem -> .88rem) */
       border: 1px solid var(--line); background: var(--glass);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       box-shadow: 0 12px 34px -20px rgba(0,0,0,.65);
@@ -133,7 +160,7 @@
       padding: 6px 10px; display: inline-flex; align-items: center;
       box-shadow: 0 2px 10px -4px rgba(0,0,0,.45);
     }
-    .imm-badge img { height: 30px; width: auto; object-fit: contain; display: block; }
+    .imm-badge img { height: 33px; width: auto; object-fit: contain; display: block; }   /* +10% (30 -> 33px) */
     @media (max-width: 640px) {
       .glass-bar { grid-template-columns: auto 1fr auto; gap: .6rem; padding: .6rem .8rem; }
       .bar-logo { height: 24px; }
@@ -226,6 +253,46 @@
 </head>
 
 <body class="min-h-screen">
+  <!-- ======================================================================
+       FILTRO: scurisce SOLO il blu del macchinario (niente effetto sbiadito).
+       Come funziona, in 3 passi:
+         1) "dark"  = copia della foto con R,G,B moltiplicati per lo stesso
+                       fattore < 1  ->  più scura ma con tinta/saturazione identiche.
+                       *** REGOLA QUI L'INTENSITÀ ***: i tre valori 0.62 sulla
+                       diagonale. Più bassi = blu più scuro (es. 0.5). 1 = invariato.
+         2) "mask"  = mappa di "quanto è blu" ogni pixel  =  B - (R+G)/2.
+                       Il capannone grigio e le righe gialle danno ~0 (esclusi).
+         3) si applica la copia scura SOLO dove la maschera è attiva, sopra
+            l'originale: bordi morbidi che seguono i riflessi del macchinario.
+       ====================================================================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="darkenBlue" color-interpolation-filters="sRGB">
+      <!-- 1) copia scurita (diagonale 0.62 = -38% luminosità sul blu) -->
+      <feColorMatrix in="SourceGraphic" type="matrix"
+        values="0.62 0    0    0 0
+                0    0.62 0    0 0
+                0    0    0.62 0 0
+                0    0    0    1 0" result="dark"/>
+      <!-- 2) maschera "bluità": B - (R+G)/2, scritta nel canale alpha -->
+      <feColorMatrix in="SourceGraphic" type="matrix"
+        values="0    0    0  0 0
+                0    0    0  0 0
+                0    0    0  0 0
+                -0.5 -0.5 1  0 0" result="blueRaw"/>
+      <!-- soglia/contrasto della maschera (slope alto = bordi più netti) -->
+      <feComponentTransfer in="blueRaw" result="blueMask">
+        <feFuncA type="linear" slope="6" intercept="-0.35"/>
+      </feComponentTransfer>
+      <!-- 3) tieni la copia scura solo dove la maschera è attiva -->
+      <feComposite in="dark" in2="blueMask" operator="in" result="darkBlue"/>
+      <!-- sovrapponi il blu scurito alla foto originale -->
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="darkBlue"/>
+      </feMerge>
+    </filter>
+  </svg>
+
   <div class="stage" id="stage">
     <img class="machine-img" id="machineImg" alt="" />
     <div class="machine-scrim"></div>
@@ -242,7 +309,7 @@
   </header>
 
   <!-- ===================== GRIGLIA CARD ===================== -->
-  <main class="relative z-10 mx-auto max-w-7xl px-6 pt-6 pb-16">
+  <main class="relative z-10 mx-auto max-w-7xl px-6">
     <div id="deck" class="deck"></div>
   </main>
 
@@ -260,7 +327,7 @@
       barTitle:  "Rewind - Interpump Fluid Solutions",                 // testo al centro dell'header
       logoLeft:  "assets/logodiskover/Risorsa 1@2x.png",               // logo a sinistra (diskover, versione chiara)
       logoRight: "assets/logoimm/IFS_Powered-by-300x104.jpg",          // logo a destra (interpump / imm)
-      bgImage:   "assets/PM-Series-01.webp"   // <-- foto del macchinario
+      bgImage:   "assets/macchina_blu.jpeg"   // <-- foto del macchinario
     };
 
     // --- Card grande (sinistra) — posizione 1 ---
@@ -268,7 +335,7 @@
       title:  "Control Room",
       desc:   "Pannello di controllo centralizzato per monitorare e gestire le attività di acquisizione dati.",
       href:   "https://rewind-imm.westeurope.cloudapp.azure.com/controlroom",
-      accent: "#f97316",   // arancione (come il macchinario)
+      accent: "#2a9fd6",   // azzurro (come il macchinario)
       icon:   '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'   // dashboard / pannello di controllo
     };
 
@@ -278,28 +345,28 @@
         title: "Rewind HMI",
         desc:  "Interfaccia dedicata per la visualizzazione in tempo reale di anomalie rilevate e notifiche generate dal sistema di anomaly detection.",
         href:  "https://rewind-imm.westeurope.cloudapp.azure.com/hmi",
-        accent: "#f97316",   // come la principale
+        accent: "#2a9fd6",   // come la principale
         icon:  '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'   // segnale realtime / anomalie
       },
       {
         title: "S.ME.Co",
         desc:  "Applicazione di chat che consente di interagire con un agente in grado di consultare lo snapshot del database dei difetti.",
         href:  "https://rewind-imm.westeurope.cloudapp.azure.com/smeco",
-        accent: "#f97316",   // come la principale
+        accent: "#2a9fd6",   // come la principale
         icon:  '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'   // chat / agente
       },
       {
         title: "Predictive Quality",
         desc:  "Sezione dedicata alla presentazione dei risultati di un modello predittivo per l'individuazione anticipata di possibili difetti del cavo.",
         href:  "https://rewind-imm.westeurope.cloudapp.azure.com/predictivequality",
-        accent: "#f97316",   // come la principale
+        accent: "#2a9fd6",   // come la principale
         icon:  '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'   // target / previsione difetti
       },
       {
         title: "Tracker",
         desc:  "Strumento che permette di esplorare i dati acquisiti, estrarre features e visualizzare le serie temporali.",
         href:  "https://rewind-imm.westeurope.cloudapp.azure.com/tracker",
-        accent: "#f97316",   // come la principale
+        accent: "#2a9fd6",   // come la principale
         icon:  '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>'   // serie temporali / esplorazione dati
       }
     ];
